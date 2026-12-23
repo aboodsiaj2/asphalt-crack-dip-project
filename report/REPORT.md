@@ -122,6 +122,137 @@ found 5. We therefore report the loop count but do not use it for the label.
 All sizes above are in pixels and were set for 480 px photos. Larger photos are first reduced so that
 their longer side is 480 px.
 
+### 3.9 Equations
+
+The nine equations of the pipeline, in the order they are used, and the four evaluation metrics.
+
+**(1) Color: Chroma distance**
+
+```math
+C^{*}=\sqrt{(a^{*}-\bar a^{*})^2+(b^{*}-\bar b^{*})^2}
+```
+
+- $`C^{*}`$: chroma distance of the pixel
+- $`a^{*},\,b^{*}`$: color axes of CIELAB
+- $`\bar a^{*},\,\bar b^{*}`$: their means over the photo
+
+Measures how far the color of a pixel is from the average color of the photo. Asphalt is gray, so a very large distance means a foreign object, and that pixel is replaced by the local mean.
+
+**(2) Shading: Local mean subtraction**
+
+```math
+I_{\text{shade}}(x,y)=I(x,y)-\mu_{61\times 61}(x,y)
+```
+
+- $`I_{\text{shade}}`$: corrected image
+- $`I`$: lightness channel L* after the color step
+- $`\mu_{61\times 61}`$: mean of the 61 × 61 window around the pixel
+
+Subtracts the average brightness of the neighborhood. Slow changes in light disappear, and the thin dark crack stays.
+
+**(3) Frangi filter: Ridge response**
+
+```math
+V_\sigma=\exp\!\left(-\frac{(\lambda_1/\lambda_2)^2}{2\beta^2}\right)\left(1-\exp\!\left(-\frac{\lambda_1^2+\lambda_2^2}{2c^2}\right)\right),\quad \lambda_2>0
+```
+
+- $`V_\sigma`$: ridge score at scale σ
+- $`\sigma`$: scale, 1.8 and 2.5 (the maximum is kept)
+- $`\lambda_1,\,\lambda_2`$: Hessian eigenvalues, |λ₁| ≤ |λ₂|
+- $`\beta`$: blobness constant, 0.5
+- $`c`$: half the maximum Hessian norm
+
+The first part is high for a line and low for a round spot. The second part is high where the contrast is strong. The product is high only on clear dark lines.
+
+**(4) Step-edge test: Valley and step**
+
+```math
+\Delta_{\text{valley}}=\frac{I_{+}+I_{-}}{2}-I(p),\qquad \Delta_{\text{step}}=\lvert I_{+}-I_{-}\rvert
+```
+
+```math
+\text{keep } p \text{ if}\quad \Delta_{\text{valley}}>0\quad\text{and}\quad \Delta_{\text{step}}\le 1.6\,\Delta_{\text{valley}}
+```
+
+- $`p`$: candidate pixel
+- $`I_{+},\,I_{-}`$: brightness on the two sides, at distance 6σ
+- $`\Delta_{\text{valley}}`$: depth of the valley
+- $`\Delta_{\text{step}}`$: difference between the two sides
+
+A crack is a valley: both sides are brighter than the middle. A shadow border is a step: only one side is brighter. We keep valleys and drop steps.
+
+**(5) Segmentation: Solidity**
+
+```math
+\text{Solidity}=\frac{\text{Area}}{\text{Convex Hull Area}}
+```
+
+- $`\text{Area}`$: pixels in the component
+- $`\text{Convex Hull Area}`$: area of the smallest convex shape around it
+
+Shows how full a shape is. A crack network spreads out but fills little of its hull, so it is kept when solidity ≤ 0.35. A single crack is kept because it is elongated (eccentricity ≥ 0.90).
+
+**(6) Graph: Closed loops (Euler formula)**
+
+```math
+\text{Loops}=\lvert E\rvert-\lvert V\rvert+C
+```
+
+- $`\lvert E\rvert`$: edges (crack paths)
+- $`\lvert V\rvert`$: nodes (end and branch points)
+- $`C`$: connected components
+
+Counts the closed regions in the skeleton, after Zhang-Suen thinning to 1 px and removing spurs of up to 14 px. A square gives 4 − 4 + 1 = 1 loop. The count is reported but not used for the label, because small gaps open the loops.
+
+**(7) Graph: Normalized length**
+
+```math
+L_{\text{norm}}=\frac{L_{\text{total}}}{\sqrt{W^2+H^2}}
+```
+
+- $`L_{\text{total}}`$: total skeleton length
+- $`W,\,H`$: image width and height
+
+Compares the crack length with the image diagonal. A single crack crosses the photo about once. If the value is 2.15 or more, the label is alligator.
+
+**(8) Graph: Orientation (PCA)**
+
+```math
+\Sigma=\frac1N\sum_{i=1}^{N}\begin{bmatrix}x_i-\bar x\\ y_i-\bar y\end{bmatrix}\begin{bmatrix}x_i-\bar x & y_i-\bar y\end{bmatrix},\qquad \theta=\arctan\!\left(\frac{v_y}{v_x}\right)
+```
+
+- $`\Sigma`$: covariance matrix
+- $`N`$: skeleton pixels of the largest piece
+- $`(x_i,y_i)`$: pixel coordinates
+- $`(\bar x,\bar y)`$: their mean
+- $`(v_x,v_y)`$: eigenvector of the largest eigenvalue
+- $`\theta`$: orientation angle
+
+Finds the direction in which the crack pixels are most spread. Within 30° of horizontal is transverse, within 30° of vertical is longitudinal, anything else is diagonal.
+
+**(9) Graph: Tortuosity**
+
+```math
+\tau=\frac{L_{\text{path}}}{\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}}
+```
+
+- $`L_{\text{path}}`$: real length along the crack
+- $`(x_1,y_1),(x_2,y_2)`$: start and end points
+
+Real length divided by the straight distance. A value of 1 is a straight crack, and a larger value is a wavier one. It describes the crack and is not used for the label.
+
+**Evaluation metrics**
+
+| Metric | Equation | Meaning |
+|---|---|---|
+| Precision | $`\frac{TP}{TP+FP}`$ | How much of what we marked is really crack |
+| Recall | $`\frac{TP}{TP+FN}`$ | How much of the real crack we found |
+| F1 | $`\frac{2PR}{P+R}`$ | One number that balances precision and recall |
+| IoU | $`\frac{TP}{TP+FP+FN}`$ | Overlap between our mask and the annotation |
+
+TP: crack pixels found correctly. FP: pixels marked as crack by mistake. FN: crack pixels that were missed.
+P is precision and R is recall.
+
 ## 4. How the parameters were chosen
 
 `scripts/tune.py` tries 36 combinations of Frangi scales, step-edge distance and hysteresis thresholds,
