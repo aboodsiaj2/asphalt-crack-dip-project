@@ -58,6 +58,28 @@ def png(img_rgb):
     return buf.getvalue()
 
 
+ABOUT = {
+    "Pattern": "The detected crack type. Alligator means a network of cracks.",
+    "Length ÷ diagonal": "Total crack length relative to the image diagonal.",
+    "Orientation": "The main angle (direction) of the crack.",
+    "Closed loops": "Number of completely closed loops formed by the cracks.",
+    "Branch points": "Number of points where a crack splits into multiple paths.",
+    "IoU": "Overall overlap between our result and the human drawing.",
+    "Precision": "How much of what we marked in red is a real crack.",
+    "Recall": "How much of the real crack our program found.",
+    "F1": "One accuracy score combining Precision and Recall.",
+    "F1 (2 px tolerance)": "F1 score allowing a 2-pixel margin of error.",
+}
+
+
+def number(col, label, value):
+    """One result: its name, what it means, then the value."""
+    col.markdown(f"<div style='min-height:5.4rem;line-height:1.35'><b>{label}</b><br>"
+                 f"<span style='font-size:0.85rem;opacity:0.75'>{ABOUT[label]}</span></div>",
+                 unsafe_allow_html=True)
+    col.metric(label, value, label_visibility="collapsed")
+
+
 with st.sidebar:
     st.header("Photo")
     extra = sorted((ROOT / "data" / "extra").glob("*.jpg"))
@@ -102,18 +124,18 @@ if not found:
     st.success("No crack detected in this photo.")
 else:
     c = st.columns(5)
-    c[0].metric("Pattern", sk["classification"].split(" /")[0].capitalize())
-    c[1].metric("Length ÷ diagonal", f"{sk['length_ratio']:.2f}")
-    c[2].metric("Orientation", f"{sk['orientation_deg']:.0f}°")
-    c[3].metric("Closed loops", sk["cycles"])
-    c[4].metric("Branch points", len(sk["branch_nodes"]))
+    number(c[0], "Pattern", sk["classification"].split(" /")[0].capitalize())
+    number(c[1], "Length ÷ diagonal", f"{sk['length_ratio']:.2f}")
+    number(c[2], "Orientation", f"{sk['orientation_deg']:.0f}°")
+    number(c[3], "Closed loops", sk["cycles"])
+    number(c[4], "Branch points", len(sk["branch_nodes"]))
 
 scores = met.evaluate(mask, gt) if gt is not None else None
 if scores:
     c = st.columns(5)
     for col, (label, key) in zip(c, [("IoU", "IoU"), ("Precision", "Precision"), ("Recall", "Recall"),
                                      ("F1", "F1"), ("F1 (2 px tolerance)", "F1_tol")]):
-        col.metric(label, f"{scores[key]:.2f}")
+        number(col, label, f"{scores[key]:.2f}")
 
 detected = overlay(photo, mask, (0, 0, 255))
 c1, c2 = st.columns(2)

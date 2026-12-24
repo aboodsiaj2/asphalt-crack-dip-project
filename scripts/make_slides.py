@@ -74,15 +74,22 @@ def slide2():
         fig.text(x + w / 2, 0.67, d, ha="center", va="top", fontsize=11, color="white", linespacing=1.45)
         if i < 6:
             fig.text(x + w + gap / 2, 0.645, "›", ha="center", va="center", fontsize=20, color=RED)
-    fig.text(0.04, 0.45, "Ridge filter", fontsize=14, fontweight="bold", color=NAVY, va="top")
-    fig.text(0.04, 0.35, r"$V_\sigma=\exp\left(-\frac{(\lambda_1/\lambda_2)^2}{2\beta^2}\right)"
+    simple = ["", "Fixes the lighting\nusing the average\nof the area around\neach pixel.",
+              "Thin dark lines\nbecome bright,\nand dots become\nweak.",
+              "A crack is like\na valley: both sides\nare brighter.",
+              "Keep strong pixels,\nand medium pixels\nthat touch strong\nones.",
+              "The crack is now\none pixel wide.\nYellow: branches.\nRed: end points.", ""]
+    for i, t in enumerate(simple):
+        fig.text(0.04 + i * (w + gap) + w / 2, 0.495, t, ha="center", va="top", fontsize=12, color="#1a202c", linespacing=1.4)
+    fig.text(0.04, 0.31, "Ridge filter", fontsize=14, fontweight="bold", color=NAVY, va="top")
+    fig.text(0.04, 0.225, r"$V_\sigma=\exp\left(-\frac{(\lambda_1/\lambda_2)^2}{2\beta^2}\right)"
                          r"\left(1-\exp\left(-\frac{\lambda_1^2+\lambda_2^2}{2c^2}\right)\right),\ \lambda_2>0$",
              fontsize=17, va="center")
-    fig.text(0.58, 0.45, "Closed loops in the skeleton graph", fontsize=14, fontweight="bold", color=NAVY, va="top")
-    fig.text(0.58, 0.35, r"$\mathrm{Loops}=|E|-|V|+C$", fontsize=17, va="center")
-    fig.text(0.04, 0.23, "Two shapes pass the filter in stage 5: elongated components (single cracks) and sparse ones "
+    fig.text(0.58, 0.31, "Closed loops in the skeleton graph", fontsize=14, fontweight="bold", color=NAVY, va="top")
+    fig.text(0.58, 0.225, r"$\mathrm{Loops}=|E|-|V|+C$", fontsize=17, va="center")
+    fig.text(0.04, 0.145, "Two shapes pass the filter in stage 5: elongated components (single cracks) and sparse ones "
                          "(networks).\nThe graph uses m-adjacency, so touching pixels at a junction are not counted as loops.",
-             fontsize=13, color=GREY, va="top", linespacing=1.6)
+             fontsize=12, color=GREY, va="top", linespacing=1.5)
     return fig
 
 
