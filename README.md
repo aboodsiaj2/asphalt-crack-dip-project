@@ -14,7 +14,7 @@ processing only, with no training and no deep learning.
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
+streamlit run app.py.
 ```
 
 Pick a sample photo or upload your own. The interface shows every stage and lets you download the result.
